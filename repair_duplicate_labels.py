@@ -130,7 +130,7 @@ def inputs(sources, output):
         item = item.resolve()
         if item.is_dir():
             if output == item or output.is_relative_to(item):
-                raise ValueError("Place the output directory outside the input tree")
+                raise ValueError(f"Place --output {output} outside the input tree {item}")
             records = sorted(item.rglob("*.hea"))
             if not records:
                 raise ValueError(f"No .hea headers under {item}")
@@ -139,7 +139,7 @@ def inputs(sources, output):
         elif item.is_file():
             found.setdefault(item, output)
         else:
-            raise FileNotFoundError(item)
+            raise FileNotFoundError(f"No file or directory at {item}. Pass a local .hea header or directory.")
     planned = {}
     for path, folder in found.items():
         target = folder / path.with_suffix(".wfdb").name
@@ -157,7 +157,12 @@ def main():
     parser.add_argument("--verify-samples", action="store_true", help="decode and compare both complete digital signals")
     args = parser.parse_args()
     failures = 0
-    for header, dest in inputs(args.source, args.output.resolve()).items():
+    try:
+        plan = inputs(args.source, args.output.resolve())
+    except (OSError, ValueError) as exc:
+        print(json.dumps({"status": "failed", "stage": "inputs", "reason": str(exc)}))
+        return 1
+    for header, dest in plan.items():
         try:
             result = repair(header, dest, args.first_name, args.verify_samples)
         except (OSError, ValueError, TypeError) as exc:

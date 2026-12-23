@@ -2,9 +2,14 @@
 
 Rename the first of two identically labeled channels in a local WFDB recording. You choose its new name from what you know about the recording. The tool writes a separate `.wfdb` archive that Python WFDB can open and save, and preserves every header byte outside the edited name.
 
+| Example | First channel | Second channel | Digital samples |
+|---|---|---|---|
+| [Original header](demo/demo.hea) | Signal | Signal | 8 frames × 2 |
+| Reopened archive | Bench input A | Signal | All 16 values checked |
+
 ## Try the eight-frame recording
 
-Start in the extracted release or repository root with Python 3.11 or 3.12. The dependency file pins WFDB 5.5.1. Use an output filesystem that supports hard links.
+Start in the [extracted release](https://github.com/Bender1011001/wfdb-label-repair/releases/tag/v0.1.0) or repository root with Python 3.11 or 3.12. The dependency file pins WFDB 5.5.1. Use an output filesystem that supports hard links.
 
 **Windows PowerShell**
 
@@ -30,13 +35,13 @@ Both demo channels contain invented integer sequences. The first is `0, 2, 5, 4,
 
 ## Repair your own recordings
 
-Pass one or more `.hea` paths or a directory tree in place of `demo`. Put the output directory outside the input tree. Directory input preserves the relative subdirectories. Each record produces one JSON line with its status. A failed repair sets a nonzero exit code.
+Pass one or more `.hea` paths or a directory tree in place of `demo`. Put the output directory outside the input tree. Directory input preserves the relative subdirectories. Each record produces one JSON line with its status. A failed repair sets a nonzero exit code. On the current branch, an invalid input plan produces a single failure with `"stage": "inputs"` before any records are written. This covers missing paths, nested outputs and conflicting archive names.
 
 Version 0.1.0 supports local, single-segment, two-channel records with explicit signal names and flat local waveform filenames. The replacement must be nonempty printable ASCII with no surrounding whitespace. Records with distinct labels are skipped.
 
 The archive includes each referenced waveform file and same-record `recordname.*` sidecar beside the header, excluding existing `.wfdb` archives. The tool reopens the result, compares header fields, exercises the WFDB header writer, and checks SHA-256 hashes of the archived members. `--verify-samples` also compares every digital value against the source in chunks and requires one sample per channel per frame. The tool publishes an archive after verification and preserves a conflicting existing destination.
 
-## Verify the release
+## Run the tests
 
 Run the regression suite from the same environment.
 

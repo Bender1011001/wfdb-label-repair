@@ -71,6 +71,27 @@ class RepairTests(unittest.TestCase):
         self.assertEqual(receipt["status"], "skipped")
         self.assertFalse((self.out / "demo.wfdb").exists())
 
+    def test_invalid_input_plan_reports_json_before_writing(self):
+        other = self.work / "another"
+        shutil.copytree(self.source, other)
+        cases = [
+            ([self.source], self.source / "nested", "outside the input tree"),
+            ([self.source, self.work / "absent.hea"], self.out, "absent.hea"),
+            ([self.source / "demo.hea", other / "demo.hea"], self.out, "share an output path"),
+        ]
+        for sources, output, reason in cases:
+            with self.subTest(reason=reason):
+                command = [sys.executable, "-B", str(ROOT / "repair_duplicate_labels.py"),
+                           *map(str, sources), "--output", str(output), "--first-name", "Input A"]
+                result = subprocess.run(command, cwd=self.work, capture_output=True, text=True, timeout=90)
+                self.assertEqual(result.returncode, 1)
+                self.assertNotIn("Traceback", result.stderr)
+                receipt = json.loads(result.stdout)
+                self.assertEqual(receipt["status"], "failed")
+                self.assertEqual(receipt["stage"], "inputs")
+                self.assertIn(reason, receipt["reason"])
+                self.assertFalse(output.exists())
+
     def test_missing_waveform(self):
         (self.source / "demo.dat").unlink()
         code, receipt = self.run_repair()
